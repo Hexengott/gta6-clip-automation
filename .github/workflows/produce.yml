@@ -1,12 +1,36 @@
-
 name: GTA6 Clip Production
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  produce:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Test
-        run: echo "GTA6 Automation bereit"
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Create output folder
+        run: mkdir -p output
+      - name: Produce vertical clip
+        run: |
+          ffmpeg -y -i testvideo.mp4 \
+          -t 30 \
+          -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1" \
+          -c:v libx264 -preset fast -crf 23 -r 30 \
+          -pix_fmt yuv420p -c:a aac -b:a 128k \
+          -movflags +faststart output/gta6_clip.mp4
+      - name: Upload finished video
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta6-finished-clip
+          path: output/gta6_clip.mp4
+          retention-days: 7
+          if-no-files-found: error
