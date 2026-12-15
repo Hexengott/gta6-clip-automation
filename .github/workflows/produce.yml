@@ -9,45 +9,47 @@ permissions:
 jobs:
   produce:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install FFmpeg and speech test tools
+      - name: Install tools
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
-      - name: Install Whisper CPU
-        run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install openai-whisper
-      - name: Prepare test clip with synthetic speech
+      - name: Prepare synthetic highlight test
         run: |
           mkdir -p output work
-          espeak-ng -v en-us -s 145 -w work/speech.wav "Welcome to our automated GTA video test. These subtitles are generated automatically. This is a test of the speech recognition system."
-          ffmpeg -y -i testvideo.mp4 -i work/speech.wav -map 0:v:0 -map 1:a:0 -af apad -t 30 -c:v copy -c:a aac work/input.mp4
-      - name: Generate subtitles
+          espeak-ng -v en-us -s 145 -w work/intro.wav "Welcome to this test. Today we are checking a video processing system."
+          espeak-ng -v en-us -s 155 -w work/event.wav "Wow! This GTA gameplay is insane! Rockstar and Vice City look amazing. No way! Grand Theft Auto gameplay is unbelievable."
+          ffmpeg -y -i testvideo.mp4 -i work/intro.wav -i work/event.wav -filter_complex "[1:a]volume=0.4[a];[2:a]adelay=35000:all=1[b];[a][b]amix=inputs=2:duration=longest:normalize=0,apad[s]" -map 0:v:0 -map "[s]" -shortest -c:v copy -c:a aac work/input.mp4
+      - name: Select best highlight
+        run: python scripts/highlights.py work/input.mp4
+      - name: Extract selected segment
         run: |
-          python -m whisper work/input.mp4 --model base --device cpu --fp16 False --task transcribe --output_format srt --output_dir work --verbose False
-          cp work/input.srt output/subtitles.srt
-          test -s output/subtitles.srt
-      - name: Produce vertical clip with subtitles
+          ffmpeg -y -ss "$(cat work/start.txt)" -i work/input.mp4 -t "$(cat work/length.txt)" -c:v libx264 -preset fast -crf 18 -c:a aac work/selected.mp4
+      - name: Generate synchronized subtitles
         run: |
-          ffmpeg -y -i work/input.mp4 -t 30 \
-          -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,subtitles=work/input.srt:force_style='FontName=DejaVu Sans,FontSize=14,Bold=1,Outline=2,Alignment=2,MarginV=60,MarginL=20,MarginR=20'" \
-          -c:v libx264 -preset fast -crf 23 -r 30 \
-          -pix_fmt yuv420p -c:a aac -b:a 128k \
-          -movflags +faststart output/gta6_clip.mp4
-      - name: Upload finished video and subtitles
+          python -m whisper work/selected.mp4 --model base --device cpu --fp16 False --task transcribe --output_format srt --output_dir work --verbose False
+          cp work/selected.srt output/subtitles.srt
+      - name: Produce vertical clip
+        run: |
+          filter="scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1"
+          if [ -s work/selected.srt ]; then
+            filter="$filter,subtitles=work/selected.srt:force_style='FontName=DejaVu Sans,FontSize=14,Bold=1,Outline=2,Alignment=2,MarginV=60,MarginL=20,MarginR=20'"
+          fi
+          ffmpeg -y -i work/selected.mp4 -vf "$filter" -c:v libx264 -preset fast -crf 23 -r 30 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart output/gta6_clip.mp4
+      - name: Upload results
         uses: actions/upload-artifact@v4
         with:
           name: gta6-finished-clip
           path: |
             output/gta6_clip.mp4
             output/subtitles.srt
+            output/highlight.json
           retention-days: 7
           if-no-files-found: error
