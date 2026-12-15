@@ -20,7 +20,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install openai-whisper
+          python -m pip install openai-whisper opencv-python-headless
       - name: Prepare synthetic highlight test
         run: |
           mkdir -p output work
@@ -36,9 +36,11 @@ jobs:
         run: |
           python -m whisper work/selected.mp4 --model base --device cpu --fp16 False --task transcribe --output_format srt --output_dir work --verbose False
           cp work/selected.srt output/subtitles.srt
+      - name: Analyze framing
+        run: python scripts/reframe.py work/selected.mp4
       - name: Produce vertical clip
         run: |
-          filter="scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1"
+          filter="$(cat work/crop.txt)"
           if [ -s work/selected.srt ]; then
             filter="$filter,subtitles=work/selected.srt:force_style='FontName=DejaVu Sans,FontSize=10,Bold=1,Outline=2,Alignment=2,MarginV=60,MarginL=20,MarginR=20'"
           fi
@@ -51,5 +53,6 @@ jobs:
             output/gta6_clip.mp4
             output/subtitles.srt
             output/highlight.json
+            output/reframe.json
           retention-days: 7
           if-no-files-found: error
