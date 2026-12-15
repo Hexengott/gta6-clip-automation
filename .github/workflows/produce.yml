@@ -9,28 +9,45 @@ permissions:
 jobs:
   produce:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Install FFmpeg
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg and speech test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
-      - name: Create output folder
-        run: mkdir -p output
-      - name: Produce vertical clip
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+      - name: Install Whisper CPU
         run: |
-          ffmpeg -y -i testvideo.mp4 \
-          -t 30 \
-          -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1" \
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install openai-whisper
+      - name: Prepare test clip with synthetic speech
+        run: |
+          mkdir -p output work
+          espeak-ng -v en-us -s 145 -w work/speech.wav "Welcome to our automated GTA video test. These subtitles are generated automatically. This is a test of the speech recognition system."
+          ffmpeg -y -i testvideo.mp4 -i work/speech.wav -map 0:v:0 -map 1:a:0 -af apad -t 30 -c:v copy -c:a aac work/input.mp4
+      - name: Generate subtitles
+        run: |
+          python -m whisper work/input.mp4 --model base --device cpu --fp16 False --task transcribe --output_format srt --output_dir work --verbose False
+          cp work/input.srt output/subtitles.srt
+          test -s output/subtitles.srt
+      - name: Produce vertical clip with subtitles
+        run: |
+          ffmpeg -y -i work/input.mp4 -t 30 \
+          -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,subtitles=work/input.srt:force_style='FontName=DejaVu Sans,FontSize=18,Bold=1,Outline=2,Alignment=2,MarginV=60,MarginL=20,MarginR=20'" \
           -c:v libx264 -preset fast -crf 23 -r 30 \
           -pix_fmt yuv420p -c:a aac -b:a 128k \
           -movflags +faststart output/gta6_clip.mp4
-      - name: Upload finished video
+      - name: Upload finished video and subtitles
         uses: actions/upload-artifact@v4
         with:
           name: gta6-finished-clip
-          path: output/gta6_clip.mp4
+          path: |
+            output/gta6_clip.mp4
+            output/subtitles.srt
           retention-days: 7
           if-no-files-found: error
