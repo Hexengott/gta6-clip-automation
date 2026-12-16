@@ -38,10 +38,18 @@ for clip in ranked:
         break
     add(clip)
 
+observations_path = Path("config/export_observations.json")
+observations = {o["clip_id"]: o for o in json.loads(observations_path.read_text(encoding="utf-8"))["observations"]} if observations_path.exists() else {}
+for clip in selected:
+    observed = observations.get(clip["id"])
+    clip["export_observation"] = observed
+    clip["suggested_route"] = ("native_share_recheck" if observed and (observed["instagram_option"] or observed["tiktok_option"]) else "manual_export_check")
+    clip["content_analysis_status"] = "awaiting_authorized_media"
+
 Path("output/review_queue.json").write_text(json.dumps(selected, ensure_ascii=False, indent=2), encoding="utf-8")
 lines = ["# Twitch review queue", "", "Metadata shortlist only. Content, export permission and approval remain unverified.", ""]
 for i,c in enumerate(selected,1):
     title = c["title"].replace("\n"," ").replace("\r"," ")
-    lines += [f"{i}. {c['language'].upper()} | {c['streamer']} | {title}", f"   {c['url']}", f"   Views: {c['views']} | Discovery score: {c['discovery_score']}", ""]
+    lines += [f"{i}. {c['language'].upper()} | {c['streamer']} | {title}", f"   {c['url']}", f"   Views: {c['views']} | Discovery score: {c['discovery_score']}", f"   Route: {c['suggested_route']}", ""]
 Path("output/review_queue.md").write_text("\n".join(lines), encoding="utf-8")
 print("\n".join(lines))
