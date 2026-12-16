@@ -1,0 +1,10 @@
+{
+  "font_family": "Montserrat ExtraBold",
+  "font_size": 10,
+  "bold": true,
+  "outline": 2,
+  "vertical_position_fraction": 0.6,
+  "max_words_per_line": 4,
+  "max_lines": 1,
+  "preserve_native_captions": true
+}
