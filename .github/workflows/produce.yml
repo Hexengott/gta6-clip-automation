@@ -2,6 +2,11 @@ name: GTA6 Clip Production
 
 on:
   workflow_dispatch:
+    inputs:
+      preserve_test_clip:
+        description: Keep this test clip complete
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -24,7 +29,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install openai-whisper opencv-python-headless
+          python -m pip install openai-whisper
+          python -m pip uninstall -y opencv-python opencv-contrib-python opencv-python-headless opencv-contrib-python-headless
+          python -m pip install opencv-python-headless==4.11.0.86
+          python -c 'import cv2; assert hasattr(cv2, "CascadeClassifier")'
       - name: Prepare original gameplay
         run: |
           mkdir -p output work
@@ -35,7 +43,23 @@ jobs:
           cp "$source" work/input.mp4
           ffprobe -v error -show_entries stream=codec_type,width,height -of json work/input.mp4
       - name: Select best highlight
-        run: python scripts/highlights.py work/input.mp4
+        env:
+          PRESERVE_TEST_CLIP: ${{ inputs.preserve_test_clip }}
+        run: |
+          python scripts/highlights.py work/input.mp4
+          if [ "$PRESERVE_TEST_CLIP" = "true" ]; then
+            python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          duration = float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1","work/input.mp4"],text=True))
+          Path("work/start.txt").write_text("0")
+          Path("work/length.txt").write_text(str(duration))
+          p = Path("output/highlight.json")
+          report = json.loads(p.read_text())
+          report["export"] = {"start":0,"end":duration,"reason":"explicit test clip override"}
+          p.write_text(json.dumps(report,indent=2))
+          PY
+          fi
       - name: Extract selected segment
         run: |
           ffmpeg -y -ss "$(cat work/start.txt)" -i work/input.mp4 -t "$(cat work/length.txt)" -c:v libx264 -preset fast -crf 18 -c:a aac work/selected.mp4
