@@ -1,0 +1,18 @@
+{
+  "weights": {
+    "hook_first_two_seconds": 30,
+    "entertainment": 25,
+    "context": 20,
+    "viral_potential": 10,
+    "completeness": 10,
+    "audio_video_quality": 5
+  },
+  "languages": [
+    "de",
+    "en"
+  ],
+  "prefer_native_portrait": true,
+  "prefer_native_captions": true,
+  "require_human_approval": true,
+  "require_verified_export_permission": true
+}
