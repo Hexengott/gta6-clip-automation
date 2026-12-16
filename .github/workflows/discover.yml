@@ -1,5 +1,5 @@
 
-name: GTA6 Twitch Discovery
+name: Twitch Highlight Discovery
 
 on:
   workflow_dispatch:
