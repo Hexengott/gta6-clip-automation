@@ -29,9 +29,15 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
         run: python scripts/discover.py
 
+      - name: Build review queue
+        run: python scripts/shortlist.py
+
       - name: Save discovery results
         uses: actions/upload-artifact@v4
         with:
           name: twitch-discovered-clips
-          path: output/discovered_clips.json
+          path: |
+            output/discovered_clips.json
+            output/review_queue.json
+            output/review_queue.md
           retention-days: 7
