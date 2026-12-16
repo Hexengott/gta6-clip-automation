@@ -10,6 +10,10 @@ jobs:
   produce:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [portrait, landscape]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,15 +22,14 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install openai-whisper opencv-python-headless
-      - name: Prepare synthetic highlight test
+      - name: Prepare original gameplay
         run: |
           mkdir -p output work
-          espeak-ng -v en-us -s 145 -w work/intro.wav "Welcome to this test. Today we are checking a video processing system."
-          espeak-ng -v en-us -s 155 -w work/event.wav "Wow! This GTA gameplay is insane! Rockstar and Vice City look amazing. No way! Grand Theft Auto gameplay is unbelievable."
-          ffmpeg -y -i testvideo.mp4 -i work/intro.wav -i work/event.wav -filter_complex "[1:a]volume=0.4[a];[2:a]adelay=35000:all=1[b];[a][b]amix=inputs=2:duration=longest:normalize=0,apad[s]" -map 0:v:0 -map "[s]" -shortest -c:v copy -c:a aac work/input.mp4
+          cp "test_${{ matrix.format }}.mp4" work/input.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height -of json work/input.mp4
       - name: Select best highlight
         run: python scripts/highlights.py work/input.mp4
       - name: Extract selected segment
@@ -37,7 +40,24 @@ jobs:
           python -m whisper work/selected.mp4 --model base --device cpu --fp16 False --task transcribe --output_format srt --output_dir work --verbose False
           cp work/selected.srt output/subtitles.srt
       - name: Analyze framing
-        run: python scripts/reframe.py work/selected.mp4
+        run: |
+          python - <<'PY'
+          import cv2, json, subprocess
+          from pathlib import Path
+          cap = cv2.VideoCapture("work/selected.mp4")
+          w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+          h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+          cap.release()
+          if not w or not h:
+              raise RuntimeError("Cannot determine video dimensions")
+          if h > w:
+              crop = "scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1"
+              Path("work/crop.txt").write_text(crop)
+              Path("output/reframe.json").write_text(json.dumps({"mode":"preserve_portrait","width":w,"height":h,"filter":crop},indent=2))
+              print("Preserving original portrait layout")
+          else:
+              subprocess.run(["python","scripts/reframe.py","work/selected.mp4"],check=True)
+          PY
       - name: Produce vertical clip
         run: |
           filter="$(cat work/crop.txt)"
@@ -48,7 +68,7 @@ jobs:
       - name: Upload results
         uses: actions/upload-artifact@v4
         with:
-          name: gta6-finished-clip
+          name: gta6-finished-clip-${{ matrix.format }}
           path: |
             output/gta6_clip.mp4
             output/subtitles.srt
