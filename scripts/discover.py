@@ -72,7 +72,7 @@ for streamer in config["streamers"]:
     for clip in clips:
         title = clip["title"]
 
-        if not any(
+        if config.get("keywords") and not any(
             keyword.lower() in title.lower()
             for keyword in config["keywords"]
         ):
@@ -85,7 +85,10 @@ for streamer in config["streamers"]:
             "streamer": username,
             "views": clip["view_count"],
             "created_at": clip["created_at"],
-            "permission": streamer["permission"]
+            "permission": streamer["permission"],
+            "game_id": clip.get("game_id"),
+            "language": clip.get("language"),
+            "duration": clip.get("duration")
         })
 
 results.sort(
