@@ -1,0 +1,59 @@
+{
+  "observations": [
+    {
+      "clip_id": "BlindingProtectiveOkapiBleedPurple-N66JI6pnbfm8xiFv",
+      "streamer": "Tminnzy",
+      "instagram_option": true,
+      "tiktok_option": true,
+      "portrait_download_option": true,
+      "captions_visible": true,
+      "source": "user_manual_ui_test",
+      "api_download_authorized": null,
+      "publication_approved": false
+    },
+    {
+      "clip_id": "PiliableClumsyPicklesPanicBasket-eSEuIax4cRuWxaRZ",
+      "streamer": "xQc",
+      "instagram_option": true,
+      "tiktok_option": true,
+      "portrait_download_option": true,
+      "captions_visible": true,
+      "source": "user_manual_ui_test",
+      "api_download_authorized": null,
+      "publication_approved": false
+    },
+    {
+      "clip_id": "HumbleSullenBeefItsBoshyTime-v9X97i4L1xAsMdqQ",
+      "streamer": "HandOfBlood",
+      "instagram_option": true,
+      "tiktok_option": true,
+      "portrait_download_option": true,
+      "captions_visible": false,
+      "source": "user_manual_ui_test",
+      "api_download_authorized": null,
+      "publication_approved": false
+    },
+    {
+      "clip_id": "FreezingRelievedChowderSmoocherZ-Db4BoReUHN-6KY8T",
+      "streamer": "Quin69",
+      "instagram_option": true,
+      "tiktok_option": true,
+      "portrait_download_option": true,
+      "captions_visible": false,
+      "source": "user_manual_ui_test",
+      "api_download_authorized": null,
+      "publication_approved": false
+    },
+    {
+      "clip_id": "TentativeSpineyRingPeanutButterJellyTime-ERHNoYdsRGCVV2M7",
+      "streamer": "NoWay",
+      "instagram_option": false,
+      "tiktok_option": false,
+      "portrait_download_option": true,
+      "captions_visible": true,
+      "source": "user_manual_ui_test",
+      "api_download_authorized": null,
+      "publication_approved": false
+    }
+  ]
+}
