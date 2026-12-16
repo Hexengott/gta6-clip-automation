@@ -1,4 +1,3 @@
-
 {
   "streamers": [
     {
@@ -6,12 +5,5 @@
       "permission": false
     }
   ],
-  "keywords": [
-    "GTA",
-    "GTA 5",
-    "GTA 6",
-    "GTA VI",
-    "Grand Theft Auto",
-    "Rockstar"
-  ]
+  "keywords": []
 }
