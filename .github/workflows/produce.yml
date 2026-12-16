@@ -3,6 +3,10 @@ name: GTA6 Clip Production
 on:
   workflow_dispatch:
     inputs:
+      portrait_has_captions:
+        description: Portrait source already contains Twitch captions
+        type: boolean
+        default: false
       preserve_test_clip:
         description: Keep this test clip complete
         type: boolean
@@ -65,7 +69,7 @@ jobs:
           ffmpeg -y -ss "$(cat work/start.txt)" -i work/input.mp4 -t "$(cat work/length.txt)" -c:v libx264 -preset fast -crf 18 -c:a aac work/selected.mp4
       - name: Generate synchronized subtitles
         run: |
-          python -m whisper work/selected.mp4 --model base --device cpu --fp16 False --task transcribe --output_format srt --output_dir work --verbose False
+          python -m whisper work/selected.mp4 --model base --device cpu --fp16 False --task transcribe --output_format srt --word_timestamps True --max_words_per_line 4 --max_line_count 1 --output_dir work --verbose False
           cp work/selected.srt output/subtitles.srt
       - name: Analyze framing
         run: |
@@ -87,9 +91,12 @@ jobs:
               subprocess.run(["python","scripts/reframe.py","work/selected.mp4"],check=True)
           PY
       - name: Produce vertical clip
+        env:
+          EXISTING_CAPTIONS: ${{ inputs.portrait_has_captions }}
+          SOURCE_FORMAT: ${{ matrix.format }}
         run: |
           filter="$(cat work/crop.txt)"
-          if [ -s work/selected.srt ]; then
+          if [ -s work/selected.srt ] && ! { [ "$SOURCE_FORMAT" = "portrait" ] && [ "$EXISTING_CAPTIONS" = "true" ]; }; then
             filter="$filter,subtitles=work/selected.srt:force_style='FontName=DejaVu Sans,FontSize=10,Bold=1,Outline=2,Alignment=2,MarginV=60,MarginL=20,MarginR=20'"
           fi
           ffmpeg -y -i work/selected.mp4 -vf "$filter" -c:v libx264 -preset fast -crf 23 -r 30 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart output/gta6_clip.mp4
