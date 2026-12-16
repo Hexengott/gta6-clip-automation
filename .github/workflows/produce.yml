@@ -28,7 +28,11 @@ jobs:
       - name: Prepare original gameplay
         run: |
           mkdir -p output work
-          cp "test_${{ matrix.format }}.mp4" work/input.mp4
+          source="test_${{ matrix.format }}.mp4"
+          if [ ! -f "$source" ]; then
+            source="$source.mp4"
+          fi
+          cp "$source" work/input.mp4
           ffprobe -v error -show_entries stream=codec_type,width,height -of json work/input.mp4
       - name: Select best highlight
         run: python scripts/highlights.py work/input.mp4
