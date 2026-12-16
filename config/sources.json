@@ -1,9 +1,20 @@
 {
-  "streamers": [
-    {
-      "username": "twitchdev",
-      "permission": false
-    }
+  "streamers": [],
+  "keywords": [],
+  "languages": [
+    "de",
+    "en"
   ],
-  "keywords": []
+  "discovery": {
+    "top_categories": 20,
+    "active_streamers_per_language": 25,
+    "clips_per_source": 50,
+    "minimum_views": 10,
+    "shortlist_per_language": 15,
+    "excluded_categories": [
+      "Slots",
+      "Casino",
+      "Pools, Hot Tubs, and Beaches"
+    ]
+  }
 }
